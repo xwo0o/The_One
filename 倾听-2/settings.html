@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个性化设置 - 我的AI女友 💕</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.7.0/lib/p5.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #FFF8F0 0%, #FFE4E1 50%, #FFB6C1 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        
+        .pink-gradient {
+            background: linear-gradient(45deg, #FFB6C1, #FFC0CB, #E8B4B8);
+        }
+        
+        .setting-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .setting-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(255, 182, 193, 0.3);
+        }
+        
+        .setting-card.selected {
+            border: 3px solid #FFB6C1;
+            background: rgba(255, 182, 193, 0.1);
+        }
+        
+        .character-preview {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #FFB6C1;
+            box-shadow: 0 8px 25px rgba(255, 182, 193, 0.4);
+        }
+        
+        .slider-container {
+            position: relative;
+            margin: 20px 0;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #FFB6C1;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(255, 182, 193, 0.4);
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #FFB6C1;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(255, 182, 193, 0.4);
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .toggle-slider {
+            background-color: #FFB6C1;
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+        
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .floating-hearts {
+            position: absolute;
+            pointer-events: none;
+            font-size: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.7; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 粒子背景画布 -->
+    <div id="particles-canvas"></div>
+    
+    <!-- 浮动爱心 -->
+    <div class="floating-hearts" style="top: 20%; left: 10%;">💕</div>
+    <div class="floating-hearts" style="top: 60%; left: 85%; animation-delay: 1s;">💖</div>
+    <div class="floating-hearts" style="top: 40%; left: 15%; animation-delay: 2s;">💗</div>
+    <div class="floating-hearts" style="top: 80%; left: 70%; animation-delay: 0.5s;">💝</div>
+    
+    <!-- 导航栏 -->
+    <nav class="glass-effect fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="text-2xl">💕</div>
+                <h1 class="text-xl font-bold text-gray-700">倾听💕</h1>
+            </div>
+            <div class="flex space-x-6">
+                <a href="index.html" class="text-gray-600 hover:text-pink-600 transition-colors">聊天</a>
+                <a href="#" id="aiConnectBtn" class="text-gray-600 hover:text-pink-600 transition-colors">AI接入</a>
+                <a href="settings.html" class="text-pink-600 font-medium border-b-2 border-pink-600 pb-1">设置</a>
+                <a href="activities.html" class="text-gray-600 hover:text-pink-600 transition-colors">互动</a>
+                <a href="3d-viewer.html" class="text-gray-600 hover:text-pink-600 transition-colors">3D展示</a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- 主要内容区域 -->
+    <div class="pt-20 pb-32 px-6">
+        <div class="max-w-4xl mx-auto">
+            
+            <!-- 页面标题 -->
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-700 mb-4">个性化设置</h2>
+                <p class="text-gray-600">让你的AI女友更符合你的喜好</p>
+            </div>
+            
+            <!-- 设置内容 -->
+            <div class="space-y-8">
+                
+                <!-- 角色外观设置 -->
+                <div class="glass-effect rounded-3xl p-8">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-6 flex items-center">
+                        <span class="mr-3">👗</span>
+                        角色外观
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <!-- 角色预览 -->
+                        <div class="text-center">
+                            <h4 class="text-lg font-medium text-gray-600 mb-4">当前形象</h4>
+                            <img src="ai-girl-main.png" alt="AI女友预览" class="character-preview mx-auto mb-4" id="characterPreview">
+                            <p class="text-sm text-gray-500">点击保存应用更改</p>
+                        </div>
+                        
+                        <!-- 外观选项 -->
+                        <div class="space-y-6">
+                            <!-- 服装风格 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-3">服装风格</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="setting-card p-4 rounded-2xl border-2 border-gray-200" data-style="cute" onclick="selectStyle('cute')">
+                                        <div class="text-2xl mb-2">👗</div>
+                                        <div class="text-sm font-medium">可爱风</div>
+                                    </div>
+                                    <div class="setting-card p-4 rounded-2xl border-2 border-gray-200" data-style="elegant" onclick="selectStyle('elegant')">
+                                        <div class="text-2xl mb-2">👠</div>
+                                        <div class="text-sm font-medium">优雅风</div>
+                                    </div>
+                                    <div class="setting-card p-4 rounded-2xl border-2 border-gray-200" data-style="casual" onclick="selectStyle('casual')">
+                                        <div class="text-2xl mb-2">👚</div>
+                                        <div class="text-sm font-medium">休闲风</div>
+                                    </div>
+                                    <div class="setting-card p-4 rounded-2xl border-2 border-gray-200" data-style="fantasy" onclick="selectStyle('fantasy')">
+                                        <div class="text-2xl mb-2">🧚‍♀️</div>
+                                        <div class="text-sm font-medium">奇幻风</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 发色选择 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-3">发色选择</label>
+                                <div class="flex space-x-3">
+                                    <div class="w-8 h-8 rounded-full bg-pink-300 cursor-pointer border-2 border-gray-300 hover:border-pink-400" onclick="selectHairColor('pink')"></div>
+                                    <div class="w-8 h-8 rounded-full bg-purple-300 cursor-pointer border-2 border-gray-300 hover:border-pink-400" onclick="selectHairColor('purple')"></div>
+                                    <div class="w-8 h-8 rounded-full bg-blue-300 cursor-pointer border-2 border-gray-300 hover:border-pink-400" onclick="selectHairColor('blue')"></div>
+                                    <div class="w-8 h-8 rounded-full bg-yellow-300 cursor-pointer border-2 border-gray-300 hover:border-pink-400" onclick="selectHairColor('blonde')"></div>
+                                    <div class="w-8 h-8 rounded-full bg-gray-800 cursor-pointer border-2 border-gray-300 hover:border-pink-400" onclick="selectHairColor('black')"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 性格设置 -->
+                <div class="glass-effect rounded-3xl p-8">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-6 flex items-center">
+                        <span class="mr-3">💭</span>
+                        性格设置
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <!-- 性格类型 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-4">性格类型</label>
+                            <div class="space-y-3">
+                                <div class="setting-card p-4 rounded-2xl border-2 border-gray-200" data-personality="gentle" onclick="selectPersonality('gentle')">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="text-2xl">🌸</div>
+                                        <div>
+                                            <div class="font-medium">温柔体贴</div>
+                                            <div class="text-sm text-gray-500">善解人意，总是关心你</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="setting-card p-4 rounded-2xl border-2 border-gray-200" data-personality="lively" onclick="selectPersonality('lively')">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="text-2xl">🌟</div>
+                                        <div>
+                                            <div class="font-medium">活泼开朗</div>
+                                            <div class="text-sm text-gray-500">充满活力，带来正能量</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="setting-card p-4 rounded-2xl border-2 border-gray-200" data-personality="tsundere" onclick="selectPersonality('tsundere')">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="text-2xl">😤</div>
+                                        <div>
+                                            <div class="font-medium">傲娇属性</div>
+                                            <div class="text-sm text-gray-500">口是心非，其实很在乎你</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 性格参数调节 -->
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">回复速度</label>
+                                <div class="slider-container">
+                                    <input type="range" min="1" max="5" value="3" class="slider" id="responseSpeed">
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>慢</span>
+                                        <span>中等</span>
+                                        <span>快</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">情感表达</label>
+                                <div class="slider-container">
+                                    <input type="range" min="1" max="5" value="4" class="slider" id="emotionalExpression">
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>含蓄</span>
+                                        <span>适中</span>
+                                        <span>热情</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">主动程度</label>
+                                <div class="slider-container">
+                                    <input type="range" min="1" max="5" value="3" class="slider" id="initiative">
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>被动</span>
+                                        <span>适中</span>
+                                        <span>主动</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 互动设置 -->
+                <div class="glass-effect rounded-3xl p-8">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-6 flex items-center">
+                        <span class="mr-3">⚙️</span>
+                        互动设置
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <!-- 功能开关 -->
+                        <div class="space-y-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-medium text-gray-700">语音回复</div>
+                                    <div class="text-sm text-gray-500">启用文字转语音功能</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="voiceEnabled">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-medium text-gray-700">动画效果</div>
+                                    <div class="text-sm text-gray-500">显示角色动画和特效</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="animationsEnabled" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-medium text-gray-700">背景音乐</div>
+                                    <div class="text-sm text-gray-500">播放轻松的背景音乐</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="backgroundMusic">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-medium text-gray-700">每日问候</div>
+                                    <div class="text-sm text-gray-500">每天自动发送问候消息</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="dailyGreeting" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- 个性化信息 -->
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">对我的称呼</label>
+                                <input type="text" placeholder="亲爱的" class="w-full px-4 py-2 border border-pink-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-300" id="userNickname">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">特别纪念日</label>
+                                <input type="date" class="w-full px-4 py-2 border border-pink-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-300" id="specialDate">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">兴趣爱好</label>
+                                <textarea placeholder="告诉我你的兴趣爱好，我会记住的..." rows="3" class="w-full px-4 py-2 border border-pink-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-300 resize-none" id="hobbies"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 保存按钮 -->
+                <div class="text-center">
+                    <button onclick="saveSettings()" class="pink-gradient px-8 py-4 rounded-2xl text-white font-semibold text-lg hover:opacity-90 transition-opacity shadow-lg">
+                        保存设置 💕
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 页脚 -->
+    <footer class="fixed bottom-0 left-0 right-0 glass-effect px-6 py-4">
+        <div class="max-w-6xl mx-auto text-center">
+            <p class="text-sm text-gray-600">© 2024 我的AI女友 - 让每一天都充满爱与温暖 💕</p>
+        </div>
+    </footer>
+    
+    <script>
+        // 设置页面JavaScript
+        let currentSettings = {
+            style: 'cute',
+            hairColor: 'pink',
+            personality: 'gentle',
+            responseSpeed: 3,
+            emotionalExpression: 4,
+            initiative: 3,
+            voiceEnabled: false,
+            animationsEnabled: true,
+            backgroundMusic: false,
+            dailyGreeting: true,
+            userNickname: '',
+            specialDate: '',
+            hobbies: ''
+        };
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            setupParticleBackground();
+            loadSettings();
+            setupAnimations();
+        });
+        
+        // 设置粒子背景
+        function setupParticleBackground() {
+            new p5(function(p) {
+                let particles = [];
+                
+                p.setup = function() {
+                    let canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+                    canvas.parent('particles-canvas');
+                    
+                    for (let i = 0; i < 30; i++) {
+                        particles.push({
+                            x: p.random(p.width),
+                            y: p.random(p.height),
+                            size: p.random(2, 6),
+                            speedX: p.random(-0.3, 0.3),
+                            speedY: p.random(-0.3, 0.3),
+                            opacity: p.random(0.2, 0.6)
+                        });
+                    }
+                };
+                
+                p.draw = function() {
+                    p.clear();
+                    
+                    particles.forEach(particle => {
+                        p.fill(255, 182, 193, particle.opacity * 255);
+                        p.noStroke();
+                        p.ellipse(particle.x, particle.y, particle.size);
+                        
+                        particle.x += particle.speedX;
+                        particle.y += particle.speedY;
+                        
+                        if (particle.x < 0 || particle.x > p.width) particle.speedX *= -1;
+                        if (particle.y < 0 || particle.y > p.height) particle.speedY *= -1;
+                    });
+                };
+                
+                p.windowResized = function() {
+                    p.resizeCanvas(p.windowWidth, p.windowHeight);
+                };
+            });
+        }
+        
+        // 设置动画
+        function setupAnimations() {
+            anime({
+                targets: '.glass-effect',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                duration: 800,
+                delay: anime.stagger(200),
+                easing: 'easeOutQuad'
+            });
+        }
+        
+        // 选择风格
+        function selectStyle(style) {
+            document.querySelectorAll('[data-style]').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelector(`[data-style="${style}"]`).classList.add('selected');
+            currentSettings.style = style;
+        }
+        
+        // 选择发色
+        function selectHairColor(color) {
+            currentSettings.hairColor = color;
+            // 这里可以根据颜色更新角色预览图片
+        }
+        
+        // 选择性格
+        function selectPersonality(personality) {
+            document.querySelectorAll('[data-personality]').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelector(`[data-personality="${personality}"]`).classList.add('selected');
+            currentSettings.personality = personality;
+        }
+        
+        // 加载设置
+        function loadSettings() {
+            const savedSettings = localStorage.getItem('aiGirlfriendSettings');
+            if (savedSettings) {
+                currentSettings = { ...currentSettings, ...JSON.parse(savedSettings) };
+                
+                // 更新UI
+                if (currentSettings.style) {
+                    selectStyle(currentSettings.style);
+                }
+                if (currentSettings.personality) {
+                    selectPersonality(currentSettings.personality);
+                }
+                
+                document.getElementById('responseSpeed').value = currentSettings.responseSpeed;
+                document.getElementById('emotionalExpression').value = currentSettings.emotionalExpression;
+                document.getElementById('initiative').value = currentSettings.initiative;
+                document.getElementById('voiceEnabled').checked = currentSettings.voiceEnabled;
+                document.getElementById('animationsEnabled').checked = currentSettings.animationsEnabled;
+                document.getElementById('backgroundMusic').checked = currentSettings.backgroundMusic;
+                document.getElementById('dailyGreeting').checked = currentSettings.dailyGreeting;
+                document.getElementById('userNickname').value = currentSettings.userNickname;
+                document.getElementById('specialDate').value = currentSettings.specialDate;
+                document.getElementById('hobbies').value = currentSettings.hobbies;
+            }
+        }
+        
+        // 保存设置
+        function saveSettings() {
+            // 收集所有设置
+            currentSettings.responseSpeed = parseInt(document.getElementById('responseSpeed').value);
+            currentSettings.emotionalExpression = parseInt(document.getElementById('emotionalExpression').value);
+            currentSettings.initiative = parseInt(document.getElementById('initiative').value);
+            currentSettings.voiceEnabled = document.getElementById('voiceEnabled').checked;
+            currentSettings.animationsEnabled = document.getElementById('animationsEnabled').checked;
+            currentSettings.backgroundMusic = document.getElementById('backgroundMusic').checked;
+            currentSettings.dailyGreeting = document.getElementById('dailyGreeting').checked;
+            currentSettings.userNickname = document.getElementById('userNickname').value;
+            currentSettings.specialDate = document.getElementById('specialDate').value;
+            currentSettings.hobbies = document.getElementById('hobbies').value;
+            
+            // 保存到本地存储
+            localStorage.setItem('aiGirlfriendSettings', JSON.stringify(currentSettings));
+            
+            // 显示保存成功动画
+            const button = event.target;
+            const originalText = button.textContent;
+            
+            button.textContent = '已保存 ✨';
+            button.style.background = 'linear-gradient(45deg, #90EE90, #98FB98)';
+            
+            anime({
+                targets: button,
+                scale: [1, 1.05, 1],
+                duration: 600,
+                easing: 'easeInOutQuad'
+            });
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.style.background = 'linear-gradient(45deg, #FFB6C1, #FFC0CB, #E8B4B8)';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
